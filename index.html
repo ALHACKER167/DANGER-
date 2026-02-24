@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loading...</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+    cursor: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Scanlines */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(255,0,0,0.03) 2px, rgba(255,0,0,0.03) 4px
+    );
+    pointer-events: none; z-index: 9998;
+  }
+
+  #matrixCanvas { position: fixed; inset: 0; opacity: 0.15; z-index: 1; }
+
+  .border-glow {
+    position: fixed; inset: 0;
+    border: 2px solid #ff0000;
+    box-shadow: 0 0 30px #ff0000, inset 0 0 30px rgba(255,0,0,0.1);
+    animation: borderPulse 0.5s ease-in-out infinite alternate;
+    pointer-events: none; z-index: 9997;
+  }
+  @keyframes borderPulse {
+    from { box-shadow: 0 0 20px #ff0000, inset 0 0 20px rgba(255,0,0,0.1); }
+    to   { box-shadow: 0 0 60px #ff0000, 0 0 100px #ff0000, inset 0 0 40px rgba(255,0,0,0.2); }
+  }
+
+  .corner { position: fixed; width: 40px; height: 40px; z-index: 9999; }
+  .corner::before, .corner::after { content: ''; position: absolute; background: #ff0000; box-shadow: 0 0 8px #ff0000; }
+  .corner::before { width: 100%; height: 2px; }
+  .corner::after  { width: 2px; height: 100%; }
+  .corner.tl { top: 20px; left: 20px; }
+  .corner.tr { top: 20px; right: 20px; transform: scaleX(-1); }
+  .corner.bl { bottom: 20px; left: 20px; transform: scaleY(-1); }
+  .corner.br { bottom: 20px; right: 20px; transform: scale(-1); }
+
+  .hack-content {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 40px;
+  }
+
+  .warning-badge {
+    display: inline-block; background: #ff0000; color: #000;
+    font-family: 'Orbitron', monospace; font-weight: 900;
+    font-size: 13px; letter-spacing: 6px; padding: 8px 24px;
+    margin-bottom: 30px; animation: badgeBlink 0.4s step-end infinite;
+  }
+  @keyframes badgeBlink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  .skull {
+    font-size: 50px; margin-bottom: 20px;
+    animation: skullPulse 0.5s ease-in-out infinite alternate;
+    filter: drop-shadow(0 0 20px #ff0000);
+  }
+  @keyframes skullPulse { from{transform:scale(1)} to{transform:scale(1.1)} }
+
+  .danger-text {
+    font-family: 'Orbitron', monospace; font-weight: 900;
+    font-size: clamp(60px, 12vw, 130px); color: #ff0000;
+    letter-spacing: 10px; line-height: 1; margin-bottom: 10px;
+    text-shadow: 0 0 20px #ff0000, 0 0 40px #ff0000, 0 0 80px #ff0000;
+    animation: dangerGlitch 2s infinite;
+  }
+  @keyframes dangerGlitch {
+    0%,90%,100%{transform:translate(0)}
+    91%{transform:translate(-4px,2px)}
+    92%{transform:translate(4px,-2px);color:#fff}
+    93%{transform:translate(-2px,0);color:#ff0000}
+    94%{transform:translate(3px,1px)}
+    95%{transform:translate(0)}
+  }
+
+  .main-msg {
+    font-family: 'Orbitron', monospace; font-weight: 700;
+    font-size: clamp(16px, 3vw, 28px); color: #fff;
+    letter-spacing: 3px; line-height: 1.6; margin-bottom: 20px;
+    text-shadow: 0 0 10px rgba(255,255,255,0.5);
+  }
+  .main-msg span { color: #ff0000; text-shadow: 0 0 15px #ff0000; }
+
+  .hacker-id {
+    font-family: 'Orbitron', monospace; font-weight: 900;
+    font-size: clamp(22px, 4vw, 40px); color: #ff3333;
+    letter-spacing: 8px; margin-bottom: 40px;
+    animation: idPulse 1s ease-in-out infinite alternate;
+  }
+  @keyframes idPulse {
+    from { text-shadow: 0 0 10px #ff0000, 0 0 30px #ff0000; }
+    to   { text-shadow: 0 0 20px #ff0000, 0 0 60px #ff0000, 0 0 100px #ff5500; }
+  }
+
+  .progress-wrap { width: 500px; max-width: 90vw; margin: 0 auto 20px; }
+  .progress-label { display:flex; justify-content:space-between; color:#ff0000; font-size:11px; letter-spacing:2px; margin-bottom:6px; }
+  .progress-bar { height:6px; background:#1a0000; border:1px solid #ff0000; overflow:hidden; }
+  .progress-fill {
+    height:100%; background:linear-gradient(90deg,#ff0000,#ff5500);
+    box-shadow:0 0 10px #ff0000; animation:progressFill 8s linear infinite;
+  }
+  @keyframes progressFill { 0%{width:0%} 100%{width:100%} }
+
+  .status-lines { font-size:11px; color:#ff6666; letter-spacing:2px; line-height:2; }
+
+  .ip-info { font-size:12px; color:#ff4444; letter-spacing:2px; margin-top:20px; opacity:0.8; }
+  @keyframes liveBlink { 0%,100%{opacity:1} 50%{opacity:0} }
+  .live-dot { animation: liveBlink 0.5s step-end infinite; }
+
+  /* ── Loading screen (sebelum klik pertama) ── */
+  #loadScreen {
+    position: fixed; inset: 0; background: #000; z-index: 99999;
+    display: flex; align-items: center; justify-content: center;
+    cursor: default;
+  }
+  .load-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #222;
+    box-shadow: 16px 0 #222, 32px 0 #222;
+    animation: loadAnim 0.8s ease-in-out infinite;
+  }
+  @keyframes loadAnim {
+    0%,100%{ background:#ff0000; box-shadow:16px 0 #222,32px 0 #222; }
+    33%    { background:#222;    box-shadow:16px 0 #ff0000,32px 0 #222; }
+    66%    { background:#222;    box-shadow:16px 0 #222,32px 0 #ff0000; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Loading screen biasa, tidak mencurigakan -->
+<div id="loadScreen">
+  <div class="load-dot"></div>
+</div>
+
+<!-- Hacker content -->
+<canvas id="matrixCanvas"></canvas>
+<div class="border-glow"></div>
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+
+<div class="hack-content">
+  <div class="warning-badge">⚠ SYSTEM BREACH DETECTED ⚠</div>
+  <div class="skull">💀</div>
+  <div class="danger-text">DANGER!!</div>
+  <div class="main-msg">
+    SEDANG DI MONITOR<br>
+    <span>ANDA SEDANG DI RETAS</span>
+  </div>
+  <div class="hacker-id">ALHACKER168</div>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>EXTRACTING DATA...</span>
+      <span id="pct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill"></div></div>
+  </div>
+
+  <div class="status-lines" id="statusLines">
+    &gt; CONNECTING TO TARGET...<br>
+    &gt; BYPASSING FIREWALL...<br>
+    &gt; ACCESSING FILES...
+  </div>
+
+  <div class="ip-info">
+    IP: <span id="fakeIP">0.0.0.0</span> &nbsp;|&nbsp; LOC: INDONESIA &nbsp;|&nbsp;
+    <span class="live-dot">● LIVE</span>
+  </div>
+</div>
+
+<script>
+  /* ══════════════════════════════════════════
+     FULLSCREEN + LOCK
+  ══════════════════════════════════════════ */
+  function goFullscreen() {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen
+              || el.mozRequestFullScreen || el.msRequestFullscreen;
+    if (req) req.call(el).catch(() => {});
+  }
+
+  // Kalau keluar fullscreen (ESC berhasil lolos), langsung masuk lagi
+  document.addEventListener('fullscreenchange',       recheckFS);
+  document.addEventListener('webkitfullscreenchange', recheckFS);
+  document.addEventListener('mozfullscreenchange',    recheckFS);
+  document.addEventListener('MSFullscreenChange',     recheckFS);
+
+  function recheckFS() {
+    const isFS = document.fullscreenElement
+              || document.webkitFullscreenElement
+              || document.mozFullScreenElement
+              || document.msFullscreenElement;
+    if (!isFS) {
+      // Tunda sedikit lalu masuk fullscreen lagi
+      setTimeout(goFullscreen, 100);
+    }
+  }
+
+  /* ── Blokir semua keyboard berbahaya ── */
+  document.addEventListener('keydown', function(e) {
+    // Blokir: ESC, F11, Alt+F4, Ctrl+W, Ctrl+T, Ctrl+N, Ctrl+R, F5, Alt+Tab, Win key, dll
+    const blocked = [
+      e.key === 'Escape',
+      e.key === 'F11',
+      e.key === 'F5',
+      e.altKey && e.key === 'F4',
+      e.ctrlKey && ['w','W','t','T','n','N','r','R','l','L'].includes(e.key),
+      e.metaKey, // Mac Command key
+      e.key === 'Meta',
+      e.altKey && e.key === 'Tab',
+    ];
+    if (blocked.some(Boolean)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return false;
+    }
+  }, true);
+
+  /* ── Blokir klik kanan ── */
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  /* ── Intercept sebelum keluar tab ── */
+  window.addEventListener('beforeunload', e => {
+    e.preventDefault();
+    e.returnValue = '';
+  });
+
+  /* ══════════════════════════════════════════
+     LOADING SCREEN → aktif saat klik pertama
+  ══════════════════════════════════════════ */
+  const loadScreen = document.getElementById('loadScreen');
+  let activated = false;
+
+  function activate() {
+    if (activated) return;
+    activated = true;
+    goFullscreen();
+    loadScreen.style.transition = 'opacity 0.4s';
+    loadScreen.style.opacity = '0';
+    setTimeout(() => loadScreen.remove(), 400);
+    ['click','touchstart','keydown'].forEach(ev =>
+      document.removeEventListener(ev, activate)
+    );
+  }
+
+  ['click','touchstart','keydown'].forEach(ev =>
+    document.addEventListener(ev, activate)
+  );
+
+  /* ══════════════════════════════════════════
+     MATRIX RAIN
+  ══════════════════════════════════════════ */
+  const canvas = document.getElementById('matrixCanvas');
+  const ctx    = canvas.getContext('2d');
+
+  function resizeCanvas() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  const chars    = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*ALHACKER168DANGER';
+  const fontSize = 14;
+  let drops      = Array(Math.floor(canvas.width / fontSize)).fill(1);
+
+  setInterval(() => {
+    ctx.fillStyle = 'rgba(0,0,0,0.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ff0000';
+    ctx.font = fontSize + 'px monospace';
+    drops.forEach((y, i) => {
+      ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * fontSize, y * fontSize);
+      if (y * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    });
+  }, 50);
+
+  /* ══════════════════════════════════════════
+     ANIMASI
+  ══════════════════════════════════════════ */
+  const rnd    = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+  const fakeIP = () => `${rnd(1,254)}.${rnd(0,255)}.${rnd(0,255)}.${rnd(1,254)}`;
+  document.getElementById('fakeIP').textContent = fakeIP();
+  setInterval(() => { document.getElementById('fakeIP').textContent = fakeIP(); }, 3000);
+
+  const msgs = [
+    '> CONNECTING TO TARGET...',
+    '> BYPASSING FIREWALL [OK]',
+    '> ACCESSING FILES...',
+    '> DOWNLOADING DATA...',
+    '> CRACKING PASSWORD...',
+    '> ROOT ACCESS GAINED!',
+    '> UPLOADING PAYLOAD...',
+    '> SCANNING PORTS...',
+    '> LOCATION TRACKED',
+    '> CAMERA ACCESSED...',
+    '> CONTACTS EXPORTED',
+    '> ALHACKER168 IS WATCHING YOU',
+  ];
+  let idx = 0;
+  setInterval(() => {
+    idx = (idx + 1) % msgs.length;
+    document.getElementById('statusLines').innerHTML =
+      msgs.slice(Math.max(0, idx - 2), idx + 1).join('<br>');
+  }, 1200);
+
+  let pct = 0;
+  setInterval(() => {
+    pct = (pct + 1) % 101;
+    document.getElementById('pct').textContent = pct + '%';
+  }, 80);
+
+  document.title = '⚠ SYSTEM BREACHED';
+</script>
+</body>
+</html>
